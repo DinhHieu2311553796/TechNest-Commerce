@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+.DS_Store
+backend/src/generated/
+
+# Private thesis document
+2311553796_NguyenDinhHieu_23DTH2B_KLTN.pdf

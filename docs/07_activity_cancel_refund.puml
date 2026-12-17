@@ -1,0 +1,30 @@
+@startuml
+start
+:Cancellation requested / expiry job;
+if (Order is PENDING?) then (yes)
+ :Cancel order atomically;
+ :Release reserved stock;
+ :Release promotion use;
+else (no)
+ if (Admin and not handed to carrier?) then (yes)
+  :Cancel order;
+  :Release reserved stock;
+ else (no)
+  :Wait until shipment RETURNED;
+  if (Returned confirmed?) then (yes)
+   :Admin cancels order;
+   :Release reserved stock;
+  else (no)
+   :Reject cancellation now;
+  endif
+ endif
+endif
+if (MOMO payment SUCCESS?) then (yes)
+ :Create idempotent refund attempt for product net only;
+ :Reconcile refund status;
+else (no)
+ :No refund required;
+endif
+:Write order history and audit log;
+stop
+@enduml

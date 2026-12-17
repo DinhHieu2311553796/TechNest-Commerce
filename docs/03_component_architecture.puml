@@ -1,0 +1,45 @@
+@startuml
+package Frontend {
+ [Customer Web]
+ [Admin Dashboard]
+ [API Client]
+}
+package Backend {
+ [Express REST API]
+ package Modules {
+  [Auth]
+  [Catalog]
+  [Cart & Checkout]
+  [Orders]
+  [Payments & Refunds]
+  [Inventory]
+  [Promotions]
+  [Shipping]
+  [Reports & Settings]
+ }
+ [Scheduled Jobs]
+ [Prisma Data Layer]
+}
+database PostgreSQL
+cloud Cloudinary
+cloud "MoMo Sandbox" as MoMo
+component "Mock Shipping" as Ship
+[Customer Web] --> [API Client]
+[Admin Dashboard] --> [API Client]
+[API Client] --> [Express REST API]
+[Express REST API] --> [Auth]
+[Express REST API] --> [Catalog]
+[Express REST API] --> [Cart & Checkout]
+[Express REST API] --> [Orders]
+[Express REST API] --> [Payments & Refunds]
+[Express REST API] --> [Inventory]
+[Express REST API] --> [Promotions]
+[Express REST API] --> [Shipping]
+[Express REST API] --> [Reports & Settings]
+[Express REST API] --> [Prisma Data Layer]
+[Scheduled Jobs] --> [Prisma Data Layer]
+[Prisma Data Layer] --> PostgreSQL
+[Catalog] --> Cloudinary
+[Payments & Refunds] --> MoMo
+[Shipping] --> Ship
+@enduml

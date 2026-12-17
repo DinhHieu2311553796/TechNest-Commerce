@@ -1,0 +1,3107 @@
+openapi: 3.1.0
+info:
+  title: TechNest API
+  version: 1.0.0-draft
+  description: API contract dự thảo cho TechNest MVP. Tất cả route dùng prefix /api/v1. Không có chức năng Guest cart, wishlist,
+    ratings, post-delivery returns hoặc real shipping trong MVP.
+servers:
+- url: http://localhost:4000/api/v1
+  description: Local development
+tags:
+- name: Authentication
+- name: Catalog
+- name: Cart
+- name: Promotion
+- name: Orders
+- name: Payments
+- name: Refunds
+- name: Account
+- name: Admin Catalog
+- name: Inventory
+- name: Admin Orders
+- name: Shipping
+- name: Customers
+- name: Admin Payments
+- name: Admin Refunds
+- name: Reports
+- name: Settings
+paths:
+  /auth/register:
+    post:
+      operationId: registerCustomer
+      tags:
+      - Authentication
+      summary: Đăng ký tài khoản Customer
+      description: FR-01. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-01
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+      - Authentication
+      summary: Đăng nhập
+      description: FR-02. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-02
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - Authentication
+      summary: Đăng xuất và thu hồi Refresh Token
+      description: Thu hồi refresh token được gửi bằng cookie; xóa cookie phía server.
+      x-fr-id: FR-03
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - refreshCookie: []
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      tags:
+      - Authentication
+      summary: Làm mới phiên đăng nhập
+      description: Đọc refresh cookie, xác minh hash, rotate refresh token và phát Access Token mới.
+      x-fr-id: FR-02/FR-03
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - refreshCookie: []
+  /products:
+    get:
+      operationId: listProducts
+      tags:
+      - Catalog
+      summary: Tìm kiếm, lọc, sắp xếp sản phẩm
+      description: FR-04. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-04
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: q
+        schema:
+          type: string
+      - name: categoryId
+        in: query
+        required: false
+        description: categoryId
+        schema:
+          type: string
+          format: uuid
+      - name: brandId
+        in: query
+        required: false
+        description: brandId
+        schema:
+          type: string
+          format: uuid
+      - name: minPrice
+        in: query
+        required: false
+        description: minPrice
+        schema:
+          type: number
+          minimum: 0
+      - name: maxPrice
+        in: query
+        required: false
+        description: maxPrice
+        schema:
+          type: number
+          minimum: 0
+      - name: sort
+        in: query
+        required: false
+        description: sort
+        schema:
+          type: string
+          enum:
+          - newest
+          - price_asc
+          - price_desc
+          - name_asc
+      - name: page
+        in: query
+        required: false
+        description: page
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        description: pageSize
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+  /products/{slug}:
+    get:
+      operationId: getProductDetail
+      tags:
+      - Catalog
+      summary: Xem chi tiết sản phẩm
+      description: FR-05. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-05
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: slug
+        schema:
+          type: string
+  /cart:
+    get:
+      operationId: getCart
+      tags:
+      - Cart
+      summary: Xem giỏ hàng Customer
+      description: FR-06/FR-07. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá
+        trị thanh toán.
+      x-fr-id: FR-06/FR-07
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+  /cart/items:
+    post:
+      operationId: addCartItem
+      tags:
+      - Cart
+      summary: Thêm SKU vào giỏ hàng
+      description: FR-06. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-06
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartItemCreateRequest'
+  /cart/items/{cartItemId}:
+    patch:
+      operationId: updateCartItem
+      tags:
+      - Cart
+      summary: Cập nhật số lượng SKU trong giỏ
+      description: FR-07. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-07
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: cartItemId
+        in: path
+        required: true
+        description: cartItemId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartItemUpdateRequest'
+    delete:
+      operationId: removeCartItem
+      tags:
+      - Cart
+      summary: Xóa dòng giỏ hàng
+      description: FR-07. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-07
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: cartItemId
+        in: path
+        required: true
+        description: cartItemId
+        schema:
+          type: string
+          format: uuid
+  /cart/promotion:
+    post:
+      operationId: previewPromotion
+      tags:
+      - Promotion
+      summary: Kiểm tra và tính thử mã giảm giá
+      description: FR-08. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-08
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionApplyRequest'
+    delete:
+      operationId: removeCartPromotion
+      tags:
+      - Promotion
+      summary: Gỡ mã giảm giá đang áp dụng trên cart
+      description: FR-08. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-08
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+  /orders:
+    post:
+      operationId: checkout
+      tags:
+      - Orders
+      summary: Tạo đơn hàng từ giỏ hàng
+      description: Tạo Order, snapshot OrderItems, giữ stock/promotion và xóa cart trong một transaction. COD tạo Payment
+        INTERNAL/PENDING trong transaction; MOMO chỉ tạo order, Payment attempt được tạo riêng ở POST /orders/{orderId}/payments/momo.
+      x-fr-id: FR-09
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+  /orders/{orderId}/payments/momo:
+    post:
+      operationId: createMomoPayment
+      tags:
+      - Payments
+      summary: Tạo lần thử thanh toán MoMo
+      description: Chỉ áp dụng với Order.payment_method=MOMO, Order còn PENDING và trước payment_deadline_at. Mỗi lần thử
+        tạo Payment row mới với attempt_number và request_id duy nhất.
+      x-fr-id: FR-11
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MomoPaymentRequest'
+  /payments/momo/ipn:
+    post:
+      operationId: momoIpn
+      tags:
+      - Payments
+      summary: Nhận IPN từ MoMo Sandbox
+      description: Kiểm tra chữ ký, partner, order, amount, requestId và trạng thái trước khi cập nhật Payment. Xử lý idempotent;
+        nếu order đã CANCELLED nhưng provider xác nhận đã thu tiền, tạo Refund attempt và không mở lại order. Chỉ chấp nhận
+        callback sau khi kiểm tra chữ ký MoMo server-side; endpoint không dùng Bearer token.
+      x-fr-id: FR-11
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MomoIpnRequest'
+  /me/orders:
+    get:
+      operationId: listMyOrders
+      tags:
+      - Orders
+      summary: Xem lịch sử đơn hàng
+      description: FR-12. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-12
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: status
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: page
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        description: pageSize
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+  /me/orders/{orderId}:
+    get:
+      operationId: getMyOrder
+      tags:
+      - Orders
+      summary: Xem chi tiết và theo dõi đơn hàng
+      description: FR-12. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-12
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+  /me/orders/{orderId}/cancel:
+    post:
+      operationId: cancelMyOrder
+      tags:
+      - Orders
+      summary: Customer hủy đơn PENDING
+      description: FR-13. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-13
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+  /me/orders/{orderId}/refunds:
+    get:
+      operationId: getMyRefundAttempts
+      tags:
+      - Refunds
+      summary: Xem lịch sử hoàn tiền của đơn
+      description: FR-14. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-14
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+  /me/profile:
+    get:
+      operationId: getMyProfile
+      tags:
+      - Account
+      summary: Xem hồ sơ cá nhân
+      description: FR-15. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-15
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+    patch:
+      operationId: updateMyProfile
+      tags:
+      - Account
+      summary: Cập nhật hồ sơ cá nhân
+      description: FR-15. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-15
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateRequest'
+  /me/addresses:
+    get:
+      operationId: listMyAddresses
+      tags:
+      - Account
+      summary: Danh sách địa chỉ giao hàng
+      description: FR-15. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-15
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+    post:
+      operationId: createMyAddress
+      tags:
+      - Account
+      summary: Thêm địa chỉ giao hàng
+      description: FR-15. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-15
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+  /me/addresses/{addressId}:
+    patch:
+      operationId: updateMyAddress
+      tags:
+      - Account
+      summary: Cập nhật địa chỉ giao hàng
+      description: FR-15. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-15
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        description: addressId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+    delete:
+      operationId: deleteMyAddress
+      tags:
+      - Account
+      summary: Xóa địa chỉ giao hàng
+      description: FR-15. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-15
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        description: addressId
+        schema:
+          type: string
+          format: uuid
+  /me/password:
+    patch:
+      operationId: changeMyPassword
+      tags:
+      - Account
+      summary: Đổi mật khẩu khi đã đăng nhập
+      description: FR-15. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-15
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+  /admin/products:
+    get:
+      operationId: adminListProducts
+      tags:
+      - Admin Catalog
+      summary: Danh sách sản phẩm Admin
+      description: FR-16/17/18. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá
+        trị thanh toán.
+      x-fr-id: FR-16/17/18
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+    post:
+      operationId: adminCreateProduct
+      tags:
+      - Admin Catalog
+      summary: Thêm sản phẩm
+      description: FR-16. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-16
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+  /admin/products/{productId}:
+    get:
+      operationId: adminGetProduct
+      tags:
+      - Admin Catalog
+      summary: Xem sản phẩm trong quản trị
+      description: FR-16/17/18. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá
+        trị thanh toán.
+      x-fr-id: FR-16/17/18
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        description: productId
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: adminUpdateProduct
+      tags:
+      - Admin Catalog
+      summary: Cập nhật sản phẩm
+      description: FR-17. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-17
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        description: productId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateRequest'
+  /admin/products/{productId}/status:
+    patch:
+      operationId: adminSetProductStatus
+      tags:
+      - Admin Catalog
+      summary: Ngừng kinh doanh / kích hoạt sản phẩm
+      description: FR-18. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-18
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        description: productId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusUpdateRequest'
+  /admin/products/{productId}/images:
+    post:
+      operationId: adminUploadProductImage
+      tags:
+      - Admin Catalog
+      summary: Upload ảnh sản phẩm
+      description: FR-19. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-19
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        description: productId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductImageCreateRequest'
+  /admin/products/{productId}/images/{imageId}:
+    delete:
+      operationId: adminDeleteProductImage
+      tags:
+      - Admin Catalog
+      summary: Xóa ảnh sản phẩm trên Cloudinary
+      description: FR-19. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-19
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        description: productId
+        schema:
+          type: string
+          format: uuid
+      - name: imageId
+        in: path
+        required: true
+        description: imageId
+        schema:
+          type: string
+          format: uuid
+  /admin/categories:
+    get:
+      operationId: adminListCategories
+      tags:
+      - Admin Catalog
+      summary: Danh sách danh mục
+      description: FR-20. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-20
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+    post:
+      operationId: adminCreateCategory
+      tags:
+      - Admin Catalog
+      summary: Thêm danh mục
+      description: FR-20. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-20
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+  /admin/categories/{categoryId}:
+    patch:
+      operationId: adminUpdateCategory
+      tags:
+      - Admin Catalog
+      summary: Cập nhật / ngừng danh mục
+      description: FR-20. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-20
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: categoryId
+        in: path
+        required: true
+        description: categoryId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+  /admin/brands:
+    get:
+      operationId: adminListBrands
+      tags:
+      - Admin Catalog
+      summary: Danh sách thương hiệu
+      description: FR-21. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-21
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+    post:
+      operationId: adminCreateBrand
+      tags:
+      - Admin Catalog
+      summary: Thêm thương hiệu
+      description: FR-21. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-21
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandRequest'
+  /admin/brands/{brandId}:
+    patch:
+      operationId: adminUpdateBrand
+      tags:
+      - Admin Catalog
+      summary: Cập nhật / ngừng thương hiệu
+      description: FR-21. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-21
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: brandId
+        in: path
+        required: true
+        description: brandId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandRequest'
+  /admin/products/{productId}/variants:
+    get:
+      operationId: adminListVariants
+      tags:
+      - Admin Catalog
+      summary: Danh sách biến thể SKU
+      description: FR-22. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-22
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        description: productId
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: adminCreateVariant
+      tags:
+      - Admin Catalog
+      summary: Tạo biến thể SKU
+      description: FR-22. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-22
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        description: productId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariantCreateRequest'
+  /admin/variants/{variantId}:
+    patch:
+      operationId: adminUpdateVariant
+      tags:
+      - Admin Catalog
+      summary: Cập nhật biến thể SKU
+      description: FR-22. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-22
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: variantId
+        in: path
+        required: true
+        description: variantId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariantUpdateRequest'
+  /admin/inventory:
+    get:
+      operationId: adminListInventory
+      tags:
+      - Inventory
+      summary: Xem tồn kho theo SKU
+      description: FR-23. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-23
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: sku
+        in: query
+        required: false
+        description: sku
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: page
+        schema:
+          type: integer
+          minimum: 1
+  /admin/inventory/adjustments:
+    post:
+      operationId: adminAdjustInventory
+      tags:
+      - Inventory
+      summary: Điều chỉnh tồn kho
+      description: FR-23. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-23
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryAdjustmentRequest'
+  /admin/orders:
+    get:
+      operationId: adminListOrders
+      tags:
+      - Admin Orders
+      summary: Danh sách đơn hàng
+      description: FR-24. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-24
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: status
+        schema:
+          type: string
+      - name: paymentMethod
+        in: query
+        required: false
+        description: paymentMethod
+        schema:
+          type: string
+          enum:
+          - COD
+          - MOMO
+      - name: page
+        in: query
+        required: false
+        description: page
+        schema:
+          type: integer
+          minimum: 1
+  /admin/orders/{orderId}:
+    get:
+      operationId: adminGetOrder
+      tags:
+      - Admin Orders
+      summary: Chi tiết đơn hàng
+      description: FR-24. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-24
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+  /admin/orders/{orderId}/confirm:
+    post:
+      operationId: adminConfirmOrder
+      tags:
+      - Admin Orders
+      summary: Admin xác nhận đơn hàng
+      description: Order COD có Payment PENDING hợp lệ; Order MOMO phải có một Payment SUCCESS. Chuyển PENDING sang CONFIRMED
+        trong transaction.
+      x-fr-id: FR-24
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+  /admin/orders/{orderId}/cancel:
+    post:
+      operationId: adminCancelOrder
+      tags:
+      - Admin Orders
+      summary: Admin hủy đơn theo điều kiện
+      description: FR-13/FR-24. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá
+        trị thanh toán.
+      x-fr-id: FR-13/FR-24
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+  /admin/orders/{orderId}/cod-payment/confirm:
+    post:
+      operationId: adminConfirmCodCash
+      tags:
+      - Payments
+      summary: Xác nhận đã thu đủ COD
+      description: Chỉ cho phép khi Order đã DELIVERED và Admin xác nhận đã thu đủ tiền; Payment COD chuyển SUCCESS idempotently.
+      x-fr-id: FR-10
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodCollectionRequest'
+  /admin/orders/{orderId}/shipments:
+    get:
+      operationId: adminListShipmentAttempts
+      tags:
+      - Shipping
+      summary: Xem các lần giao của đơn
+      description: FR-28. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-28
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: adminCreateShipmentAttempt
+      tags:
+      - Shipping
+      summary: Tạo lần giao mới
+      description: Tạo attempt_number tuần tự 1–3; chỉ tạo lần tiếp theo khi lần trước RETURNED và tồn kho đã được kiểm tra/giữ
+        lại.
+      x-fr-id: FR-28
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+  /admin/shipments/{shipmentId}/status:
+    patch:
+      operationId: adminUpdateShipmentStatus
+      tags:
+      - Shipping
+      summary: Cập nhật trạng thái lần giao
+      description: FR-28. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-28
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        description: shipmentId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentStatusUpdateRequest'
+  /admin/customers:
+    get:
+      operationId: adminListCustomers
+      tags:
+      - Customers
+      summary: Tra cứu khách hàng
+      description: FR-25. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-25
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: q
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        description: status
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+  /admin/customers/{userId}:
+    get:
+      operationId: adminGetCustomer
+      tags:
+      - Customers
+      summary: Xem chi tiết khách hàng
+      description: FR-25. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-25
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        description: userId
+        schema:
+          type: string
+          format: uuid
+  /admin/customers/{userId}/status:
+    patch:
+      operationId: adminUpdateCustomerStatus
+      tags:
+      - Customers
+      summary: Khóa / mở khóa khách hàng
+      description: FR-25. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-25
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        description: userId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusUpdateRequest'
+  /admin/promotions:
+    get:
+      operationId: adminListPromotions
+      tags:
+      - Promotions
+      summary: Danh sách mã giảm giá
+      description: FR-26. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-26
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+    post:
+      operationId: adminCreatePromotion
+      tags:
+      - Promotions
+      summary: Tạo mã giảm giá
+      description: FR-26. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-26
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionCreateRequest'
+  /admin/promotions/{promotionId}:
+    patch:
+      operationId: adminUpdatePromotion
+      tags:
+      - Promotions
+      summary: Cập nhật mã giảm giá
+      description: FR-26. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-26
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: promotionId
+        in: path
+        required: true
+        description: promotionId
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionUpdateRequest'
+  /admin/payments:
+    get:
+      operationId: adminListPayments
+      tags:
+      - Admin Payments
+      summary: Tra cứu các lần thử thanh toán
+      description: FR-27. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-27
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: orderId
+        in: query
+        required: false
+        description: orderId
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        description: status
+        schema:
+          type: string
+  /admin/refunds:
+    get:
+      operationId: adminListRefunds
+      tags:
+      - Admin Refunds
+      summary: Tra cứu các lần thử hoàn tiền
+      description: FR-27. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-27
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: paymentId
+        in: query
+        required: false
+        description: paymentId
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        description: status
+        schema:
+          type: string
+  /admin/refunds/{refundId}/retry:
+    post:
+      operationId: adminRetryRefund
+      tags:
+      - Admin Refunds
+      summary: Thử lại hoàn tiền sau khi lần trước FAILED
+      description: Backend xác minh attempt trước đã FAILED. Nếu trạng thái provider còn không rõ hoặc PENDING thì không retry;
+        tạo Refund row mới và attempt_number mới.
+      x-fr-id: FR-27
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: refundId
+        in: path
+        required: true
+        description: refundId
+        schema:
+          type: string
+          format: uuid
+  /admin/reports/revenue:
+    get:
+      operationId: adminRevenueReport
+      tags:
+      - Reports
+      summary: Báo cáo doanh thu theo tháng giao thành công
+      description: Chỉ tính Order DELIVERED có delivered_at trong tháng và có Payment SUCCESS; doanh thu sản phẩm = subtotal
+        - discount_amount; không bao gồm shipping_fee.
+      x-fr-id: FR-29
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      parameters:
+      - name: month
+        in: query
+        required: true
+        description: month
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 12
+      - name: year
+        in: query
+        required: true
+        description: year
+        schema:
+          type: integer
+          minimum: 2020
+  /admin/settings/shipping-fee:
+    get:
+      operationId: getShippingFeeSetting
+      tags:
+      - Settings
+      summary: Xem phí vận chuyển hiện tại
+      description: FR-09. Backend là nguồn xác thực nghiệp vụ; Frontend không được tự quyết định trạng thái hoặc giá trị thanh
+        toán.
+      x-fr-id: FR-09
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+    put:
+      operationId: updateShippingFeeSetting
+      tags:
+      - Settings
+      summary: Cập nhật phí vận chuyển
+      description: Ghi system_settings.shipping_fee; fee không âm; đơn cũ giữ shipping_fee snapshot, chỉ đơn mới dùng mức
+        mới.
+      x-fr-id: FR-09
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearerAuth: []
+      x-required-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShippingFeeUpdateRequest'
+  /me/orders/{orderId}/shipping-address:
+    patch:
+      operationId: updateMyPendingOrderShippingAddress
+      tags:
+      - Orders
+      summary: Cập nhật địa chỉ giao hàng của đơn PENDING
+      description: FR-15. Customer chỉ được tự cập nhật snapshot địa chỉ khi Order còn PENDING. Từ CONFIRMED trở đi, Customer
+        không thể tự sửa; Admin xử lý hỗ trợ theo chính sách. Ghi AuditLog cho thay đổi địa chỉ.
+      x-fr-id: FR-15
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderShippingAddressUpdateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessRuleError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+  responses:
+    Success:
+      description: Thành công
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessEnvelope'
+    Created:
+      description: Đã tạo tài nguyên
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessEnvelope'
+    BadRequest:
+      description: Request không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Chưa xác thực
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Không đủ quyền
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Xung đột trạng thái/dữ liệu
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    BusinessRuleError:
+      description: Không thỏa quy tắc nghiệp vụ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ServerError:
+      description: Lỗi hệ thống
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+  schemas:
+    SuccessEnvelope:
+      type: object
+      properties:
+        data: {}
+        meta:
+          type: object
+          additionalProperties: true
+      required:
+      - data
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
+            requestId:
+              type: string
+          required:
+          - code
+          - message
+          - requestId
+      required:
+      - error
+    RegisterRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 20
+        password:
+          type: string
+          minLength: 8
+        confirmPassword:
+          type: string
+          minLength: 8
+      required:
+      - fullName
+      - email
+      - phone
+      - password
+      - confirmPassword
+      additionalProperties: false
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+      - email
+      - password
+      additionalProperties: false
+    CartItemCreateRequest:
+      type: object
+      properties:
+        productVariantId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required:
+      - productVariantId
+      - quantity
+      additionalProperties: false
+    CartItemUpdateRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+      required:
+      - quantity
+      additionalProperties: false
+    PromotionApplyRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+      required:
+      - code
+      additionalProperties: false
+    CheckoutRequest:
+      type: object
+      properties:
+        addressId:
+          type: string
+          format: uuid
+        paymentMethod:
+          type: string
+          enum:
+          - COD
+          - MOMO
+        promotionCode:
+          type: string
+          maxLength: 50
+        idempotencyKey:
+          type: string
+          minLength: 8
+          maxLength: 100
+        recipientName:
+          type: string
+          maxLength: 100
+        recipientPhone:
+          type: string
+          maxLength: 20
+        province:
+          type: string
+          maxLength: 100
+        ward:
+          type: string
+          maxLength: 100
+        addressDetail:
+          type: string
+          maxLength: 255
+      required:
+      - paymentMethod
+      - idempotencyKey
+      additionalProperties: false
+    MomoPaymentRequest:
+      type: object
+      properties:
+        idempotencyKey:
+          type: string
+          maxLength: 100
+      required:
+      - idempotencyKey
+      additionalProperties: false
+    MomoIpnRequest:
+      type: object
+      description: Raw callback fields according to current MoMo Sandbox contract; signature must be verified server-side.
+      additionalProperties: true
+    CancelOrderRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+      additionalProperties: false
+    ProfileUpdateRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 20
+      additionalProperties: false
+    AddressRequest:
+      type: object
+      properties:
+        recipientName:
+          type: string
+          maxLength: 100
+        recipientPhone:
+          type: string
+          maxLength: 20
+        province:
+          type: string
+          maxLength: 100
+        ward:
+          type: string
+          maxLength: 100
+        addressDetail:
+          type: string
+          maxLength: 255
+        isDefault:
+          type: boolean
+      required:
+      - recipientName
+      - recipientPhone
+      - province
+      - ward
+      - addressDetail
+      additionalProperties: false
+    PasswordChangeRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+        confirmPassword:
+          type: string
+          minLength: 8
+      required:
+      - currentPassword
+      - newPassword
+      - confirmPassword
+      additionalProperties: false
+    ProductCreateRequest:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        brandId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        specifications:
+          type: object
+          additionalProperties: true
+        warrantyMonths:
+          type: integer
+          minimum: 0
+      required:
+      - categoryId
+      - brandId
+      - name
+      - slug
+      - warrantyMonths
+      additionalProperties: false
+    ProductUpdateRequest:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        brandId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        specifications:
+          type: object
+          additionalProperties: true
+        warrantyMonths:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    ProductImageCreateRequest:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+          format: uri
+        publicId:
+          type: string
+        isPrimary:
+          type: boolean
+        sortOrder:
+          type: integer
+          minimum: 0
+      required:
+      - imageUrl
+      - publicId
+      additionalProperties: false
+    CategoryRequest:
+      type: object
+      properties:
+        parentId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+      required:
+      - name
+      - slug
+      additionalProperties: false
+    BrandRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          maxLength: 120
+        logoUrl:
+          type: string
+          format: uri
+        logoPublicId:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+      required:
+      - name
+      - slug
+      additionalProperties: false
+    VariantCreateRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          maxLength: 100
+        attributes:
+          type: object
+          additionalProperties: true
+        price:
+          type: number
+          exclusiveMinimum: 0
+        stockQuantity:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+      required:
+      - sku
+      - attributes
+      - price
+      additionalProperties: false
+    VariantUpdateRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          maxLength: 100
+        attributes:
+          type: object
+          additionalProperties: true
+        price:
+          type: number
+          exclusiveMinimum: 0
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+      additionalProperties: false
+    InventoryAdjustmentRequest:
+      type: object
+      properties:
+        productVariantId:
+          type: string
+          format: uuid
+        quantityChange:
+          type: integer
+        note:
+          type: string
+          maxLength: 1000
+        idempotencyKey:
+          type: string
+          maxLength: 120
+      required:
+      - productVariantId
+      - quantityChange
+      - idempotencyKey
+      additionalProperties: false
+    StatusUpdateRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - INACTIVE
+        note:
+          type: string
+      required:
+      - status
+      additionalProperties: false
+    PromotionCreateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        discountType:
+          type: string
+          enum:
+          - PERCENTAGE
+          - FIXED_AMOUNT
+        discountValue:
+          type: number
+          exclusiveMinimum: 0
+        minOrderAmount:
+          type: number
+          minimum: 0
+        maxDiscountAmount:
+          type: number
+          exclusiveMinimum: 0
+        usageLimit:
+          type: integer
+          minimum: 1
+        usagePerUser:
+          type: integer
+          minimum: 1
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+      required:
+      - code
+      - discountType
+      - discountValue
+      - usageLimit
+      - usagePerUser
+      - startsAt
+      - endsAt
+      additionalProperties: false
+    PromotionUpdateRequest:
+      type: object
+      properties:
+        discountValue:
+          type: number
+          exclusiveMinimum: 0
+        minOrderAmount:
+          type: number
+          minimum: 0
+        maxDiscountAmount:
+          type: number
+          exclusiveMinimum: 0
+        usageLimit:
+          type: integer
+          minimum: 1
+        usagePerUser:
+          type: integer
+          minimum: 1
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+      additionalProperties: false
+    CodCollectionRequest:
+      type: object
+      properties:
+        collectedAmount:
+          type: number
+          exclusiveMinimum: 0
+        idempotencyKey:
+          type: string
+          maxLength: 120
+      required:
+      - collectedAmount
+      - idempotencyKey
+      additionalProperties: false
+    ShipmentStatusUpdateRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PICKED_UP
+          - IN_TRANSIT
+          - DELIVERY_FAILED
+          - RETURNING
+          - RETURNED
+          - DELIVERED
+        note:
+          type: string
+      required:
+      - status
+      additionalProperties: false
+    ShippingFeeUpdateRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          enum:
+          - VND
+      required:
+      - amount
+      additionalProperties: false
+    OrderShippingAddressUpdateRequest:
+      type: object
+      properties:
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        recipientPhone:
+          type: string
+          minLength: 8
+          maxLength: 20
+        province:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ward:
+          type: string
+          minLength: 1
+          maxLength: 100
+        addressDetail:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+      - recipientName
+      - recipientPhone
+      - province
+      - ward
+      - addressDetail
+      additionalProperties: false

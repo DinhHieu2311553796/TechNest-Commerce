@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+actor Guest
+actor Customer
+actor Admin
+actor "Scheduled Job" as Job
+actor "MoMo Gateway" as MoMo
+rectangle TechNest {
+ usecase "Browse/Search Products" as UC1
+ usecase "Register/Login" as UC2
+ usecase "Manage Cart" as UC3
+ usecase "Checkout" as UC4
+ usecase "Pay COD/MoMo" as UC5
+ usecase "Track/Cancel Order" as UC6
+ usecase "Manage Profile/Address" as UC7
+ usecase "Manage Catalog/SKU" as UC8
+ usecase "Manage Inventory" as UC9
+ usecase "Process Orders" as UC10
+ usecase "Manage Promotions" as UC11
+ usecase "Manage Refund/Shipping" as UC12
+ usecase "View Revenue Report" as UC13
+}
+Guest --> UC1
+Guest --> UC2
+Customer --> UC1
+Customer --> UC3
+Customer --> UC4
+Customer --> UC5
+Customer --> UC6
+Customer --> UC7
+Admin --> UC8
+Admin --> UC9
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Job --> UC10
+MoMo --> UC5
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+start
+:Customer submits checkout;
+:Backend validates cart, address and payment method;
+:Reload current SKU prices, active status and available stock;
+if (All lines available?) then (yes)
+ :Validate promotion preview and eligibility;
+ :Read current shipping_fee from system_settings;
+ :Begin database transaction;
+ :Lock/update SKU rows and reserve stock;
+ :Create Order + OrderItem snapshots;
+ :Set payment_method and both deadlines;
+ :Create PromotionUsage RESERVED when coupon is used;
+ if (Method is COD?) then (yes)
+  :Create Payment COD / INTERNAL / PENDING;
+ else (MoMo)
+  :Do not create Payment yet;
+  :Set payment_deadline_at = created_at + 15m;
+ endif
+ :Clear purchased CartItems;
+ :Commit transaction;
+ :Return Order summary and payment next step;
+else (no)
+ :Return price/stock conflict;
+ :Keep cart and reservations unchanged;
+endif
+stop
+@enduml

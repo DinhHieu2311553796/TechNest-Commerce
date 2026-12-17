@@ -1,0 +1,31 @@
+@startuml
+start
+:Admin creates shipment attempt;
+:attempt_number = previous + 1;
+if (attempt_number <= 3?) then (yes)
+ :PREPARING -> PICKED_UP -> IN_TRANSIT;
+ if (Delivered?) then (yes)
+  :Shipment DELIVERED;
+  :Order DELIVERED;
+  if (COD?) then (yes)
+   :Admin confirms collected cash separately;
+  endif
+ else (no)
+  :DELIVERY_FAILED -> RETURNING -> RETURNED;
+  :Release reserved stock after store receipt;
+  if (attempt_number < 3?) then (yes)
+   if (Admin chooses retry and stock available?) then (yes)
+    :Re-reserve stock;
+    :Create next attempt;
+   else (no)
+    :Admin cancels order;
+   endif
+  else (no)
+   :Admin cancels order;
+  endif
+ endif
+else (no)
+ :Reject shipment creation;
+endif
+stop
+@enduml

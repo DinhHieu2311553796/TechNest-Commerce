@@ -1,0 +1,130 @@
+@startuml
+hide circle
+skinparam linetype ortho
+entity users { *id : UUID <<PK>>
+ --
+ email : varchar <<UQ>>
+ role : enum
+ status : enum }
+entity user_addresses { *id : UUID <<PK>>
+ user_id : UUID <<FK>>
+ province : varchar
+ ward : varchar }
+entity refresh_tokens { *id : UUID <<PK>>
+ user_id : UUID <<FK>>
+ token_hash : varchar <<UQ>> }
+entity categories { *id : UUID <<PK>>
+ parent_id : UUID <<FK>>
+ name : varchar <<UQ>>
+ slug : varchar <<UQ>> }
+entity brands { *id : UUID <<PK>>
+ name : varchar <<UQ>>
+ slug : varchar <<UQ>> }
+entity products { *id : UUID <<PK>>
+ category_id : UUID <<FK>>
+ brand_id : UUID <<FK>>
+ specifications : JSONB }
+entity product_variants { *id : UUID <<PK>>
+ product_id : UUID <<FK>>
+ sku : varchar <<UQ>>
+ price : decimal
+ stock_quantity : int
+ reserved_quantity : int }
+entity product_images { *id : UUID <<PK>>
+ product_id : UUID <<FK>>
+ public_id : varchar <<UQ>> }
+entity carts { *id : UUID <<PK>>
+ user_id : UUID <<FK,UQ>> }
+entity cart_items { *id : UUID <<PK>>
+ cart_id : UUID <<FK>>
+ product_variant_id : UUID <<FK>> }
+entity orders { *id : UUID <<PK>>
+ user_id : UUID <<FK>>
+ order_number : varchar <<UQ>>
+ payment_method : enum
+ status : enum
+ subtotal : decimal
+ discount_amount : decimal
+ shipping_fee : decimal
+ total_amount : decimal
+ payment_deadline_at : timestamptz
+ admin_confirmation_deadline_at : timestamptz
+ delivered_at : timestamptz }
+entity order_items { *id : UUID <<PK>>
+ order_id : UUID <<FK>>
+ product_variant_id : UUID <<FK>>
+ product_name_snapshot : varchar
+ sku_snapshot : varchar
+ variant_attributes_snapshot : JSONB
+ unit_price : decimal
+ quantity : int }
+entity order_status_histories { *id : UUID <<PK>>
+ order_id : UUID <<FK>>
+ changed_by_user_id : UUID <<FK>> }
+entity payments { *id : UUID <<PK>>
+ order_id : UUID <<FK>>
+ attempt_number : int
+ method : enum
+ provider : enum
+ status : enum
+ request_id : varchar <<UQ>> }
+entity refunds { *id : UUID <<PK>>
+ payment_id : UUID <<FK>>
+ attempt_number : int
+ request_id : varchar <<UQ>>
+ amount : decimal
+ status : enum }
+entity shipments { *id : UUID <<PK>>
+ order_id : UUID <<FK>>
+ attempt_number : int
+ tracking_code : varchar <<UQ>> }
+entity promotions { *id : UUID <<PK>>
+ code : varchar <<UQ>>
+ discount_type : enum }
+entity promotion_usages { *id : UUID <<PK>>
+ promotion_id : UUID <<FK>>
+ user_id : UUID <<FK>>
+ order_id : UUID <<FK,UQ>>
+ status : enum }
+entity inventory_transactions { *id : UUID <<PK>>
+ product_variant_id : UUID <<FK>>
+ order_id : UUID <<FK>>
+ quantity_change : int
+ quantity_before : int
+ quantity_after : int
+ reserved_change : int
+ reserved_before : int
+ reserved_after : int
+ idempotency_key : varchar <<UQ>> }
+entity audit_logs { *id : UUID <<PK>>
+ user_id : UUID <<FK>>
+ action : varchar }
+entity system_settings { *id : UUID <<PK>>
+ setting_key : varchar <<UQ>>
+ updated_by_user_id : UUID <<FK>> }
+users ||--o{ user_addresses
+users ||--o{ refresh_tokens
+users ||--o| carts
+users ||--o{ orders
+users ||--o{ promotion_usages
+users ||--o{ audit_logs
+users ||--o{ inventory_transactions
+users o|--o{ system_settings
+categories o|--o{ categories
+categories ||--o{ products
+brands ||--o{ products
+products ||--o{ product_variants
+products ||--o{ product_images
+carts ||--o{ cart_items
+product_variants ||--o{ cart_items
+orders ||--|{ order_items
+product_variants ||--o{ order_items
+orders ||--o{ order_status_histories
+orders ||--o{ payments
+payments ||--o{ refunds
+orders ||--o{ shipments
+promotions ||--o{ promotion_usages
+orders ||--o| promotion_usages
+product_variants ||--o{ inventory_transactions
+orders o|--o{ inventory_transactions
+@enduml

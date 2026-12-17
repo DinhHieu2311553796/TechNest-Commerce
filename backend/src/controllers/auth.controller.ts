@@ -1,0 +1,14 @@
+import type { Request,Response } from 'express';
+import { z } from 'zod';
+import { AuthService } from '../services/auth.service.js';
+import { env } from '../config/env.js';
+import { asyncHandler } from '../utils/async-handler.js';
+const service=new AuthService();
+const registerSchema=z.object({fullName:z.string().trim().min(2).max(100),email:z.email(),phone:z.string().min(9).max(20),password:z.string().min(8).max(128)});
+const loginSchema=z.object({email:z.email(),password:z.string().min(1).max(128)});
+const cookieOptions={httpOnly:true,secure:env.COOKIE_SECURE,sameSite:env.COOKIE_SAME_SITE,path:'/api/v1/auth',maxAge:env.JWT_REFRESH_TTL_DAYS*24*60*60*1000};
+export const register=asyncHandler(async(req:Request,res:Response)=>{const input=registerSchema.parse(req.body);const result=await service.register(input);res.cookie('technest_refresh',result.refreshToken,cookieOptions).status(201).json({success:true,data:{user:result.user,accessToken:result.accessToken}})});
+export const login=asyncHandler(async(req:Request,res:Response)=>{const input=loginSchema.parse(req.body);const result=await service.login(input.email,input.password);res.cookie('technest_refresh',result.refreshToken,cookieOptions).json({success:true,data:{user:result.user,accessToken:result.accessToken}})});
+export const refresh=asyncHandler(async(req:Request,res:Response)=>{const token=req.cookies?.technest_refresh as string|undefined;if(!token){res.status(401).json({success:false,message:'Không có refresh token'});return;}const result=await service.refresh(token);res.cookie('technest_refresh',result.refreshToken,cookieOptions).json({success:true,data:{user:result.user,accessToken:result.accessToken}})});
+export const logout=asyncHandler(async(req:Request,res:Response)=>{await service.logout(req.cookies?.technest_refresh as string|undefined);res.clearCookie('technest_refresh',{...cookieOptions,maxAge:undefined});res.json({success:true,message:'Đã đăng xuất'});});
+export const me=asyncHandler(async(req:Request,res:Response)=>{const {prisma}=await import('../config/database.js');const user=await prisma.user.findUnique({where:{id:req.auth!.userId},select:{id:true,fullName:true,email:true,phone:true,role:true,status:true}});res.json({success:true,data:user});});

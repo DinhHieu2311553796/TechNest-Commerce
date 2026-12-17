@@ -1,0 +1,20 @@
+@startuml
+node "Client Browser" as Browser {
+ artifact "React SPA" as SPA
+}
+node "Frontend Hosting" as Host {
+ artifact "Static build" as StaticBuild
+}
+node "Node.js 24 LTS Server" as API {
+ artifact "Express 5 API" as ExpressAPI
+ artifact "Scheduled Job Worker" as Jobs
+}
+database "PostgreSQL 18" as DB
+cloud "Cloudinary" as C
+cloud "MoMo Sandbox" as M
+Browser --> Host : HTTPS
+Browser --> API : HTTPS REST
+API --> DB : TLS / Prisma
+API --> C : HTTPS
+API --> M : HTTPS + signed requests
+@enduml

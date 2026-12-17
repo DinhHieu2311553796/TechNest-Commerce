@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: technest-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: technest
+      POSTGRES_USER: technest
+      POSTGRES_PASSWORD: technest_local_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - technest_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U technest -d technest"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  technest_pgdata:

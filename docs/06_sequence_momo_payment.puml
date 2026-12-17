@@ -1,0 +1,27 @@
+@startuml
+actor Customer
+participant Frontend
+participant Backend
+database DB
+participant "MoMo Sandbox" as MoMo
+
+Customer -> Frontend : Choose MoMo on existing PENDING Order
+Frontend -> Backend : POST /orders/{id}/payments/momo
+Backend -> DB : Lock Order; check payment_method, deadline and no SUCCESS
+Backend -> DB : Create Payment attempt (attempt_number, request_id)
+Backend -> MoMo : Create payment request (server credentials)
+MoMo --> Backend : payUrl + provider metadata
+Backend -> DB : Save paymentUrl and provider response
+Backend --> Frontend : payUrl
+Frontend --> Customer : Redirect to MoMo
+Customer -> MoMo : Confirm test payment
+MoMo -> Backend : IPN callback
+Backend -> Backend : Verify signature, amount, order, requestId and timestamp
+Backend -> DB : Transactionally apply idempotent result
+alt Order PENDING and before admin deadline
+ Backend -> DB : Mark this Payment SUCCESS (unique SUCCESS per Order)
+else Order already CANCELLED / expired
+ Backend -> DB : Keep Order CANCELLED; create idempotent Refund attempt
+end
+Backend --> MoMo : Acknowledge verified callback
+@enduml
