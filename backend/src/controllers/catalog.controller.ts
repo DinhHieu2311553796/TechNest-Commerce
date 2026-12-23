@@ -44,7 +44,9 @@ export const listProducts = asyncHandler(async (req: Request, res: Response) => 
   res.json({ success: true, data, pagination: { page: query.page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
 });
 export const getProduct = asyncHandler(async (req: Request, res: Response) => {
-  const product = await prisma.product.findFirst({ where: { OR: [{ id: req.params.id }, { slug: req.params.id }], status: 'ACTIVE' }, include: { brand: true, category: true, images: { orderBy: { sortOrder: 'asc' } }, variants: { where: { status: 'ACTIVE' }, select: { id: true, sku: true, attributes: true, price: true, stockQuantity: true, reservedQuantity: true } } } });
+  const identifier = z.string().parse(req.params.id);
+  const isUuid = z.uuid().safeParse(identifier).success;
+  const product = await prisma.product.findFirst({ where: isUuid ? { OR: [{ id: identifier }, { slug: identifier }], status: 'ACTIVE' } : { slug: identifier, status: 'ACTIVE' }, include: { brand: true, category: true, images: { orderBy: { sortOrder: 'asc' } }, variants: { where: { status: 'ACTIVE' }, select: { id: true, sku: true, attributes: true, price: true, stockQuantity: true, reservedQuantity: true } } } });
   if (!product) throw new HttpError(404, 'Không tìm thấy sản phẩm');
   res.json({ success: true, data: { ...product, fromPrice: product.variants.length ? Math.min(...product.variants.map(v => Number(v.price))) : null, variants: product.variants.map(v => ({ ...v, availableQuantity: v.stockQuantity - v.reservedQuantity })) } });
 });
