@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "admin:reset-password": "tsx scripts/reset-admin-password.ts",
     "db:studio": "prisma studio",
     "db:validate": "prisma validate",
     "test": "vitest run"
