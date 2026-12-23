@@ -99,13 +99,13 @@ export const listMyOrders = asyncHandler(async (req: Request, res: Response) => 
   res.json({ success: true, data, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
 });
 export const getMyOrder = asyncHandler(async (req: Request, res: Response) => {
-  const order = await prisma.order.findFirst({ where: { id: req.params.orderId, userId: req.auth!.userId }, include: { items: true, statusHistory: { orderBy: { createdAt: 'asc' } }, payments: { include: { refunds: true } }, shipments: { orderBy: { attemptNumber: 'asc' } }, promotionUsage: true } });
+  const order = await prisma.order.findFirst({ where: { id: z.uuid().parse(req.params.orderId), userId: req.auth!.userId }, include: { items: true, statusHistory: { orderBy: { createdAt: 'asc' } }, payments: { include: { refunds: true } }, shipments: { orderBy: { attemptNumber: 'asc' } }, promotionUsage: true } });
   if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng'); res.json({ success: true, data: order });
 });
 export const cancelMyOrder = asyncHandler(async (req: Request, res: Response) => {
   const reason = z.string().trim().min(3).max(500).parse(req.body.reason);
   const result = await prisma.$transaction(async tx => {
-    const order = await tx.order.findFirst({ where: { id: req.params.orderId, userId: req.auth!.userId }, include: { items: true, payments: true } });
+    const order = await tx.order.findFirst({ where: { id: z.uuid().parse(req.params.orderId), userId: req.auth!.userId }, include: { items: true, payments: true } });
     if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng');
     if (order.status !== 'PENDING') throw new HttpError(409, 'Chỉ có thể hủy đơn hàng đang chờ xác nhận');
     if (order.payments.some(p => p.status === 'SUCCESS')) throw new HttpError(409, 'Đơn đã thanh toán thành công; cần Admin xử lý hoàn tiền');
@@ -128,7 +128,7 @@ export const cancelMyOrder = asyncHandler(async (req: Request, res: Response) =>
 
 export const getMyOrderRefunds = asyncHandler(async (req: Request, res: Response) => {
   const order = await prisma.order.findFirst({
-    where: { id: req.params.orderId, userId: req.auth!.userId },
+    where: { id: z.uuid().parse(req.params.orderId), userId: req.auth!.userId },
     select: { id: true, payments: { include: { refunds: { orderBy: { attemptNumber: 'asc' } } } } },
   });
   if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng');
