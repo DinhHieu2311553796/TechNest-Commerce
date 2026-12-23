@@ -8,13 +8,14 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CartPage, type CartLine } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { AuthPage } from './pages/AuthPage';
+import { AdminAuthPage } from './pages/AdminAuthPage';
 import { AccountPage } from './pages/AccountPage';
 import { AdminPage } from './pages/AdminPage';
 import { OrderDetailPage } from './pages/OrderDetailPage';
 import { MockPaymentPage } from './pages/MockPaymentPage';
 import { PaymentReturnPage } from './pages/PaymentReturnPage';
 import type { Product } from './types/product';
-import { addCartItem, createOrder, fallbackProductImage, getCart, getProducts, loginAccount, refreshSession, registerAccount, removeCartItem, setAccessToken, updateCartItem, logoutAccount, createMomoPayment } from './services/api';
+import { addCartItem, createOrder, fallbackProductImage, getCart, getProducts, loginAccount, loginAdminAccount, refreshSession, registerAccount, removeCartItem, setAccessToken, updateCartItem, logoutAccount, createMomoPayment } from './services/api';
 import './styles/global.css';
 
 type User = { id:string; fullName:string; email:string; role:'CUSTOMER'|'ADMIN' };
@@ -88,6 +89,16 @@ function StoreApp() {
     setAccessToken(session.accessToken); setUser(session.user); await loadCart(); setNotice('Đăng nhập thành công.'); navigate('/');
   };
 
+  const authenticateAdmin = async (input:{email:string;password:string}) => {
+    const session = await loginAdminAccount(input);
+    if (session.user.role !== 'ADMIN') throw new Error('Tài khoản không có quyền quản trị.');
+    setAccessToken(session.accessToken);
+    setUser(session.user);
+    await loadCart();
+    setNotice('Đăng nhập quản trị thành công.');
+    navigate('/admin');
+  };
+
   const checkout = async (input:any) => {
     const order = await createOrder(input);
     await loadCart();
@@ -117,10 +128,11 @@ function StoreApp() {
       <Route path="/gio-hang" element={<CartPage items={cart} onQuantity={updateQuantity} onRemove={remove}/>}/>
       <Route path="/thanh-toan" element={<CheckoutPage items={cart} onCheckout={checkout} user={user}/>}/>
       <Route path="/dang-nhap" element={<AuthPage mode="login" onAuth={authenticate}/>}/>
+      <Route path="/admin/dang-nhap" element={<AdminAuthPage onAuth={authenticateAdmin}/>}/>
       <Route path="/dang-ky" element={<AuthPage mode="register" onAuth={authenticate}/>}/>
       <Route path="/tai-khoan" element={<AccountPage user={user} onLogout={logout}/>}/>
       <Route path="/tai-khoan/don-hang/:id" element={<OrderDetailPage/>}/>
-      <Route path="/admin" element={user?.role === 'ADMIN' ? <AdminPage/> : <main className="container page-shell empty-state"><h2>Bạn không có quyền truy cập trang quản trị</h2><button className="primary-button" onClick={() => navigate('/dang-nhap')}>Đăng nhập Admin</button></main>}/>
+      <Route path="/admin" element={user?.role === 'ADMIN' ? <AdminPage/> : <main className="container page-shell empty-state"><h2>Bạn không có quyền truy cập trang quản trị</h2><p>Đăng nhập bằng tài khoản có quyền ADMIN để tiếp tục.</p><button className="primary-button" onClick={() => navigate('/admin/dang-nhap')}>Đăng nhập quản trị</button></main>}/>
       <Route path="/thanh-toan/mock" element={<MockPaymentPage/>}/>
       <Route path="/payment/return" element={<PaymentReturnPage/>}/>
       <Route path="/don-hang-thanh-cong" element={<main className="container page-shell empty-state"><h2>Đặt hàng thành công</h2><p>Đơn hàng đã được ghi nhận trong hệ thống.</p><button className="primary-button" onClick={()=>navigate('/')}>Tiếp tục mua sắm</button></main>}/>
