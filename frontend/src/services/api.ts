@@ -21,7 +21,7 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     if (error.response?.status !== 401 || !original || original._retry ||
-        original.url?.includes('/auth/login') || original.url?.includes('/auth/register') ||
+        original.url?.includes('/auth/login') || original.url?.includes('/auth/admin/login') || original.url?.includes('/auth/register') ||
         original.url?.includes('/auth/refresh')) return Promise.reject(error);
     original._retry = true;
     try {
@@ -96,6 +96,8 @@ export const registerAccount = async (input: {fullName:string;email:string;phone
   (await api.post('/auth/register', input)).data.data;
 export const loginAccount = async (input: {email:string;password:string}) =>
   (await api.post('/auth/login', input)).data.data;
+export const loginAdminAccount = async (input: {email:string;password:string}) =>
+  (await api.post('/auth/admin/login', input)).data.data;
 export const refreshSession = async () => {
   const { data } = await api.post('/auth/refresh');
   return data.data;
