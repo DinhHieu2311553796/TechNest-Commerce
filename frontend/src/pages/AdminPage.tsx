@@ -31,6 +31,8 @@ export function AdminPage() {
   const [selectedProduct, setSelectedProduct] = useState('');
   const [selectedOrder, setSelectedOrder] = useState('');
   const [orderDetail, setOrderDetail] = useState<any>(null);
+  const [customerDetail, setCustomerDetail] = useState<any>(null);
+  const [customerDetailLoading, setCustomerDetailLoading] = useState(false);
   const [selectedShipment, setSelectedShipment] = useState('');
   const [shipments, setShipments] = useState<any[]>([]);
   const [inventoryHistory, setInventoryHistory] = useState<any[]>([]);
@@ -98,6 +100,15 @@ export function AdminPage() {
     finally { setBusy(false); }
   };
 
+  const viewCustomerDetail = async (customerId: string) => {
+    setCustomerDetail(null);
+    setCustomerDetailLoading(true);
+    setError('');
+    try { setCustomerDetail(await adminGetCustomer(customerId)); }
+    catch (e: any) { setError(e.response?.data?.message ?? 'Không thể tải chi tiết khách hàng.'); }
+    finally { setCustomerDetailLoading(false); }
+  };
+
   const viewOrderDetail = async (orderId: string) => {
     setError(''); setOrderDetail(null);
     try { setOrderDetail(await adminGetOrder(orderId)); }
@@ -157,7 +168,24 @@ export function AdminPage() {
           {selectedOrder && <div className="management-form"><div className="split-heading"><h3>Lần vận chuyển: {selectedOrder}</h3><button className="secondary-button" onClick={() => void createShipment()} disabled={busy}>Tạo lần giao mới</button></div><div className="shipment-list">{shipments.map(s => <div key={s.id} className="shipment-row"><div><b>{s.trackingCode}</b><small>Lần {s.attemptNumber} · {s.status}</small></div><button onClick={() => setSelectedShipment(s.id)}>Chọn</button></div>)}</div>{selectedShipment && <div className="management-toolbar"><select id="shipment-state"><option value="PICKED_UP">Đã lấy hàng</option><option value="IN_TRANSIT">Đang vận chuyển</option><option value="DELIVERY_FAILED">Giao thất bại</option><option value="RETURNING">Đang hoàn về</option><option value="RETURNED">Đã hoàn về kho</option><option value="DELIVERED">Đã giao thành công</option></select><button className="secondary-button" onClick={() => { const el = document.getElementById('shipment-state') as HTMLSelectElement; void shipmentStatus(el.value); }}>Cập nhật trạng thái</button></div>}</div>}
         </div>}
 
-        {section === 'customers' && <div className="management-stack"><h2>Khách hàng</h2><DataTable headers={['Họ tên', 'Email', 'Điện thoại', 'Số đơn', 'Trạng thái', 'Thao tác']} rows={(data ?? []).map((x: any) => [x.fullName, x.email, x.phone, x._count?.orders ?? 0, x.status, <div className="table-actions"><button onClick={() => void adminGetCustomer(x.id).then(detail => alert(`${detail.fullName}\n${detail.email}\n${detail.phone}\nĐịa chỉ: ${detail.addresses?.length ?? 0}\nĐơn gần đây: ${detail.orders?.length ?? 0}`)).catch((e:any) => setError(e.response?.data?.message ?? 'Không thể xem khách hàng.'))}>Chi tiết</button><button onClick={() => void act(() => adminSetCustomerStatus(x.id, x.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE'), 'Đã cập nhật tài khoản khách hàng.')}>{x.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}</button></div>])}/></div>}
+        {section === 'customers' && <div className="management-stack"><h2>Khách hàng</h2><DataTable headers={['Họ tên', 'Email', 'Điện thoại', 'Số đơn', 'Trạng thái', 'Thao tác']} rows={(data ?? []).map((x: any) => [x.fullName, x.email, x.phone || 'Chưa cập nhật', x._count?.orders ?? 0, x.status, <div className="table-actions"><button onClick={() => void viewCustomerDetail(x.id)}>Chi tiết</button><button onClick={() => void act(() => adminSetCustomerStatus(x.id, x.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE'), 'Đã cập nhật tài khoản khách hàng.')}>{x.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}</button></div>])}/></div>}
+        {section === 'customers' && (customerDetailLoading || customerDetail) && <div role="dialog" aria-modal="true" aria-labelledby="customer-detail-title" style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(15,23,42,.58)',display:'grid',placeItems:'center',padding:20}} onClick={() => { if (!customerDetailLoading) setCustomerDetail(null); }}>
+          <section className="management-form" style={{width:'min(900px, 100%)',maxHeight:'85vh',overflowY:'auto',boxShadow:'0 24px 80px rgba(0,0,0,.24)'}} onClick={e => e.stopPropagation()}>
+            <div className="split-heading"><div><span className="eyebrow dark">HỒ SƠ KHÁCH HÀNG</span><h2 id="customer-detail-title">Chi tiết khách hàng</h2></div><button type="button" className="secondary-button" onClick={() => setCustomerDetail(null)}>Đóng</button></div>
+            {customerDetailLoading ? <p className="management-muted">Đang tải thông tin khách hàng...</p> : customerDetail && <>
+              <div className="stat-grid"><Stat label="Địa chỉ đã lưu" value={customerDetail.addresses?.length ?? 0}/><Stat label="Đơn hàng" value={customerDetail.orders?.length ?? 0}/></div>
+              <h3>Thông tin tài khoản</h3><div className="form-grid">
+                <p><b>Họ tên:</b> {customerDetail.fullName || '—'}</p><p><b>Email:</b> {customerDetail.email || '—'}</p>
+                <p><b>Điện thoại:</b> {customerDetail.phone || 'Chưa cập nhật'}</p><p><b>Trạng thái:</b> <span className="state-chip">{customerDetail.status || '—'}</span></p>
+                <p><b>Ngày tạo:</b> {customerDetail.createdAt ? date(customerDetail.createdAt) : '—'}</p>
+              </div>
+              <h3>Địa chỉ giao hàng</h3><DataTable headers={['Người nhận','Điện thoại','Địa chỉ','Mặc định']} rows={(customerDetail.addresses ?? []).map((a: any) => [a.recipientName || a.fullName || '—', a.phone || '—', [a.addressDetail || a.address, a.ward, a.district, a.province].filter(Boolean).join(', ') || '—', a.isDefault ? 'Có' : 'Không'])}/>
+              <h3>Đơn hàng gần đây</h3><DataTable headers={['Mã đơn','Ngày tạo','Trạng thái','Thanh toán','Tổng tiền']} rows={(customerDetail.orders ?? []).map((o: any) => [o.orderNumber || '—', o.createdAt ? date(o.createdAt) : '—', o.status || '—', o.paymentMethod || '—', money(o.totalAmount)])}/>
+              {(customerDetail.addresses?.length ?? 0) === 0 && <p className="management-muted">Khách hàng chưa lưu địa chỉ giao hàng.</p>}
+              {(customerDetail.orders?.length ?? 0) === 0 && <p className="management-muted">Khách hàng chưa có đơn hàng.</p>}
+            </>}
+          </section>
+        </div>}
 
         {section === 'promotions' && <div className="management-stack"><h2>Mã giảm giá</h2><form className="management-form" onSubmit={formSubmit(createPromotion, 'Đã tạo mã giảm giá.')}><div className="form-grid"><label>Mã<input required value={forms.promotion.code} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, code: e.target.value.toUpperCase() } }))}/></label><label>Loại giảm<select value={forms.promotion.discountType} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, discountType: e.target.value } }))}><option value="PERCENTAGE">Phần trăm</option><option value="FIXED_AMOUNT">Số tiền cố định</option></select></label><label>Giá trị<input required type="number" min={0.01} step="0.01" value={forms.promotion.discountValue} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, discountValue: Number(e.target.value) } }))}/></label><label>Đơn tối thiểu<input type="number" min={0} value={forms.promotion.minOrderAmount} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, minOrderAmount: Number(e.target.value) } }))}/></label><label>Giảm tối đa<input type="number" min={0} value={forms.promotion.maxDiscountAmount} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, maxDiscountAmount: e.target.value } }))}/></label><label>Tổng lượt dùng<input type="number" min={1} value={forms.promotion.usageLimit} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, usageLimit: Number(e.target.value) } }))}/></label><label>Lượt / khách<input type="number" min={1} value={forms.promotion.usagePerUser} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, usagePerUser: Number(e.target.value) } }))}/></label><label>Bắt đầu<input required type="datetime-local" value={forms.promotion.startsAt} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, startsAt: e.target.value } }))}/></label><label>Kết thúc<input required type="datetime-local" value={forms.promotion.endsAt} onChange={e => setForms(v => ({ ...v, promotion: { ...v.promotion, endsAt: e.target.value } }))}/></label></div><button className="primary-button">Tạo khuyến mãi</button></form><DataTable headers={['Mã', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Lượt dùng', 'Trạng thái']} rows={(data ?? []).map((x: any) => [x.code, x.discountType, x.discountType === 'PERCENTAGE' ? `${x.discountValue}%` : money(x.discountValue), money(x.minOrderAmount), x._count?.usages ?? 0, <div className="table-actions"><span>{x.status}</span><button onClick={() => void editPromotion(x)}>Sửa điều kiện</button><button onClick={() => void act(() => adminUpdatePromotion(x.id, { status: x.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' }), 'Đã cập nhật mã khuyến mãi.')}>{x.status === 'ACTIVE' ? 'Ngừng' : 'Kích hoạt'}</button></div>])}/></div>}
 
