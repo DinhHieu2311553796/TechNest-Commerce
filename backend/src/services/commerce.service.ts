@@ -249,7 +249,7 @@ export class CommerceService {
     return { data, pagination: { page: query.page, pageSize: query.pageSize, total, totalPages: Math.ceil(total / query.pageSize) } };
   }
   async customerDetail(userId: string) {
-    const user = await prisma.user.findFirst({ where: { id: userId, role: 'CUSTOMER' }, select: { id: true, fullName: true, email: true, phone: true, status: true, createdAt: true, addresses: true, orders: { select: { id: true, orderNumber: true, status: true, totalAmount: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 } } });
+    const user = await prisma.user.findFirst({ where: { id: userId, role: 'CUSTOMER' }, select: { id: true, fullName: true, email: true, phone: true, status: true, createdAt: true, addresses: true, orders: { select: { id: true, orderNumber: true, paymentMethod: true, status: true, totalAmount: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 } } });
     if (!user) throw new HttpError(404, 'Không tìm thấy khách hàng'); return user;
   }
   async setCustomerStatus(userId: string, status: 'ACTIVE' | 'LOCKED', actorId: string) {
