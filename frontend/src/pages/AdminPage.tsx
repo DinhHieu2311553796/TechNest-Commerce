@@ -180,7 +180,7 @@ export function AdminPage() {
                 <p><b>Điện thoại:</b> {customerDetail.phone || 'Chưa cập nhật'}</p><p><b>Trạng thái:</b> <span className="state-chip">{customerDetail.status || '—'}</span></p>
                 <p><b>Ngày tạo:</b> {customerDetail.createdAt ? date(customerDetail.createdAt) : '—'}</p>
               </div>
-              <h3>Địa chỉ giao hàng</h3><DataTable headers={['Người nhận','Điện thoại','Địa chỉ','Mặc định']} rows={(customerDetail.addresses ?? []).map((a: any) => [a.recipientName || a.fullName || '—', a.phone || '—', [a.addressDetail || a.address, a.ward, a.district, a.province].filter(Boolean).join(', ') || '—', a.isDefault ? 'Có' : 'Không'])}/>
+              <h3>Địa chỉ giao hàng</h3><DataTable headers={['Người nhận','Điện thoại','Địa chỉ','Mặc định']} rows={(customerDetail.addresses ?? []).map((a: any) => [a.recipientName || a.fullName || '—', a.recipientPhone || a.phone || '—', [a.addressDetail || a.address, a.ward, a.province].filter(Boolean).join(', ') || '—', a.isDefault ? 'Có' : 'Không'])}/>
               <h3>Đơn hàng gần đây</h3><DataTable headers={['Mã đơn','Ngày tạo','Trạng thái','Thanh toán','Tổng tiền']} rows={(customerDetail.orders ?? []).map((o: any) => [o.orderNumber || '—', o.createdAt ? date(o.createdAt) : '—', o.status || '—', o.paymentMethod || '—', money(o.totalAmount)])}/>
               {(customerDetail.addresses?.length ?? 0) === 0 && <p className="management-muted">Khách hàng chưa lưu địa chỉ giao hàng.</p>}
               {(customerDetail.orders?.length ?? 0) === 0 && <p className="management-muted">Khách hàng chưa có đơn hàng.</p>}
